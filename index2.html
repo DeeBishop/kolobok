@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Тапалка Колобок</title>
+    <!-- Подключаем библиотеку для фейерверков -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/phaser/3.55.2/phaser.min.js"></script>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #2c3e50;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden; /* Чтобы не было скролла */
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        #game-container {
+            width: 100%;
+            max-width: 600px;
+            aspect-ratio: 16/9;
+            box-shadow: 0 0 20px rgba(0,0,0,0.5);
+        }
+        .counter {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: white;
+            font-size: 40px;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.7);
+            z-index: 10;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="counter">Тапов: <span id="count">0</span></div>
+    <div id="game-container"></div>
+
+<script>
+    // Конфигурация игры
+    const config = {
+        type: Phaser.AUTO,
+        parent: 'game-container',
+        width: 600,
+        height: 337, // Соотношение сторон 16:9
+        scene: {
+            preload: preload,
+            create: create,
+            update: update
+        },
+        physics: {
+            default: 'arcade'
+        }
+    };
+
+    let game = new Phaser.Game(config);
+    let count = 0;
+    let colobok;
+    let isFired = false; // Флаг, чтобы фейерверк не запускался бесконечно
+
+    function preload() {
+        // Используем SVG прямо в коде, чтобы не нужны были картинки
+        // Это стилизованный Колобок
+        this.load.image('colobok', 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" fill="%23FFD700" stroke="%23D4AF37" stroke-width="3"/><circle cx="42" cy="45" r="3" fill="%23000"/><circle cx="58" cy="45" r="3" fill="%23000"/><path d="M40 60 Q50 70 60 60" stroke="%23000" stroke-width="2" fill="none"/></svg>');
+    }
+
+    function create() {
+        const width = this.scale.width;
+        const height = this.scale.height;
+
+        // Создаем колобка по центру
+        colobok = this.physics.add.image(width / 2, height / 2, 'colobok').setInteractive();
+        
+        // Логика клика
+        colobok.on('pointerdown', () => {
+            handleTap();
+        });
+
+        // Добавляем тряску при клике
+        this.tweens.add({
+            targets: colobok,
+            x: width / 2 + 10,
+            duration: 50,
+            yoyo: true,
+            repeat: 0
+        });
+    }
+
+    function handleTap() {
+        count++;
+        document.getElementById('count').innerText = count;
+
+        if (count >= 100 && !isFired) {
+            isFired = true;
+            triggerFireworks();
+            // Можно добавить сброс счетчика или блокировку после 100
+            // count = 0; 
+            // document.getElementById('count').innerText = 0;
+        }
+    }
+
+    function triggerFireworks() {
+        const particles = [];
+        const centerX = this.game.canvas.width / 2;
+        const centerY = this.game.canvas.height / 2;
+
+        // Генерируем частицы фейерверка
+        for (let i = 0; i < 150; i++) {
+            const angle = Math.random() * Math.PI * 2;
+            const speed = Math.random() * 10 + 5; // Скорость разлета
+            
+            const particle = this.add.circle(centerX, centerY, 4, Phaser.Math.Color.RandomRGB());
+            this.physics.add.existing(particle);
+            
+            particle.body.setVelocity(Math.cos(angle) * speed, Math.sin(angle) * speed);
+            particle.body.setBounce(0.3);
+            
+            particles.push(particle);
+        }
+
+        // Удаляем частицы через 3 секунды
+        setTimeout(() => {
+            particles.forEach(p => p.destroy());
+        }, 3000);
+    }
+
+    function update() {
+        // Простое вращение колобка
+        colobok.rotation += 0.02;
+    }
+</script>
+
+</body>
+</html>
